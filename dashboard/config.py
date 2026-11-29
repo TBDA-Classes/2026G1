@@ -63,11 +63,7 @@ DOC_LINKS = {
     "Experiment log": "docs/EXPERIMENT_LOG.md",
     "Customer value and solution": "dashboard/dashboard_value/group 1 customer value and solution.pdf",
 }
-DOC_BRANCHES = {   # documents not on main yet (25 Nov 2026): linked on their branch until they are merged
-    "Business case": "amelie/business-value",
-    "Assumptions register": "amelie/business-value",
-    "Deployment plan": "amelie/business-value",
-}
+DOC_BRANCHES = {}   # documents linked on a branch until they are merged; all team documents are on main since 29 Nov 2026
 
 # ---------------------------------------------------------------------------
 # Same definitions as src/data.py and src/features.py (modelling team)
