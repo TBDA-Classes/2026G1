@@ -43,20 +43,20 @@ in € and CO₂, and what should be fixed first?
 
 - **Cleaning:** 12 numbered rules; wrong values become empty, never invented.
 - **Time and grid:** times converted from UTC to Madrid time, and one complete hourly grid.
-- **Added data:** outdoor weather, the Madrid and UPM holiday calendar, and hourly electricity prices.
+- **Added data:** outdoor weather, the Madrid and UPM holiday calendar, hourly electricity prices, and the hourly CO₂ intensity of the Spanish grid.
 - **Frozen version:** one dataset (`cedint_hourly_v1`) with a fingerprint of every file, so every result can be reproduced.
 
-*Where:* `src/`, `data/processed/`, [data dictionary](DATA_DICTIONARY.md), [pipeline and cleaning decisions](PIPELINE_MODEL_DETECTION.md).
+*Where:* `src/clean_zones.py` → `src/build_external.py` → `src/build_zone_files.py` (raw Excel files → `data/zone_*_hourly.parquet`), `data/processed/`, [data dictionary](DATA_DICTIONARY.md), [pipeline and cleaning decisions](PIPELINE_MODEL_DETECTION.md).
 
 ### 4. Modelling
 
-- **Expected use:** for each of 9 circuits, a model predicts the use for every hour, from simple baselines up to Ridge and LightGBM.
+- **Expected use:** for each of 9 circuits, a model predicts the use for every hour, from simple baselines up to Ridge and LightGBM; then seven model types and Prophet compared, and one LightGBM setting kept for all circuits ([model card](MODEL_CARD.md)).
 - **Two alert signals:**
   - **Events:** use far above the expected value.
   - **Chronic waste:** off-hours use above standby.
 - **Value:** each alert gets a value in € and CO₂.
 
-*Where:* `notebooks/02_models.ipynb`, `notebooks/03_anomalies_and_savings.ipynb`, [experiment log](EXPERIMENT_LOG.md).
+*Where:* `notebooks/02_models.ipynb`, `notebooks/04_model_search.ipynb`, `notebooks/03_anomalies_and_savings.ipynb`, [experiment log](EXPERIMENT_LOG.md), [model card](MODEL_CARD.md).
 
 ### 5. Evaluation
 
@@ -87,6 +87,24 @@ in € and CO₂, and what should be fixed first?
 
 *Where:* Jira epics 7 and 8, deployment plan (KAN-159).
 
+## Tools per phase, and why these tools
+
+| CRISP-DM phase | Tools | Used for |
+|---|---|---|
+| Business understanding | Jira (Scrum board, sprints), Word reports in `docs/reports/` | backlog of user features, personas, business case |
+| Data understanding | pandas, matplotlib, Jupyter (`notebooks/01_eda.ipynb`) | completeness, gaps and resets per column and month; first patterns |
+| Data preparation | pandas, NumPy, python-calamine / openpyxl, Parquet (pyarrow), SHA-256 manifest, pytest | cleaning rules with reason codes, external data, frozen dataset, automated checks |
+| Modelling | scikit-learn, LightGBM, Prophet | baselines, linear models, tree ensembles, neural network; prediction band |
+| Evaluation | the same libraries, `pytest`, the [experiment log](EXPERIMENT_LOG.md) | time-ordered tests, synthetic loads, every experiment written down |
+| Deployment | Streamlit, Plotly, MkDocs (Read the Docs), GitHub | dashboard with a live replay, documentation site, versioned code and data |
+
+**Why pandas and Parquet, not Spark or a database.** The whole history is 26,830 hours per zone (about 0.1 million
+rows for the four zones, a few MB in Parquet): it fits in the memory of a laptop, and every step runs in seconds to
+minutes. A Spark cluster or a Hadoop store would add set-up and running cost without making any result faster or
+better. The choice keeps the door open: Parquet is the standard columnar format of the big-data stack, so Spark,
+DuckDB or a data lake can read the same files when CeDInt extends the tool to every floor and to live data
+(the hourly data connection and the database of option C are in the [deployment plan](DEPLOYMENT_PLAN.md)).
+
 ## How the phases map onto the sprints
 
 | Sprint | Dates | Main CRISP-DM phases |
@@ -112,7 +130,7 @@ in € and CO₂, and what should be fixed first?
 | Measurements | average power per circuit (plugs and sockets, lighting, HVAC, emergency lighting, hand dryers, server rack), plus indoor temperature, humidity, light and presence in three zones |
 | Periods | 2 Apr 2020 – 28 Feb 2023 (hourly) and 18 Aug – 13 Oct 2025 (per minute, averaged to hourly) |
 | Size | 26,830 hours; 16 usable circuits after cleaning |
-| Added data | Open-Meteo hourly weather, Madrid and UPM holiday calendar, OMIE hourly electricity prices |
+| Added data | Open-Meteo hourly weather, Madrid and UPM holiday calendar, OMIE hourly electricity prices, Red Eléctrica (ESIOS) hourly CO₂ intensity of the grid |
 | Privacy | no personal data; presence only as a zone-level share of the hour |
 
 Every column is described in the [data dictionary](DATA_DICTIONARY.md).

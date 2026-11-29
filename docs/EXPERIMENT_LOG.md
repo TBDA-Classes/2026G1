@@ -231,8 +231,6 @@ are caught by a second, rule-based signal: off-hours use above the standby level
 | Result | The largest NW Plugs events look like real waste: use stays flat and high through the night (e.g. 18–19 Nov 2021, +60 kWh; 25–26 Feb 2022, +96 kWh; 4–6 Jan 2023, +163 kWh). In 2025 the top event is SE Lighting on all weekend (26–29 Sep, 65 h, +21 kWh). But most other 2025 SE Lighting events are normal weekday use in August, which the 2020–23 model has never seen and the calendar marks as closed. |
 | Decision | Retrain on recent data before going live; check the calendar; add a "this was normal" button in the dashboard so the manager's feedback becomes labels for future tuning. |
 
----
-
 ## EXP-10 · Prediction interval: a 90 % "normal band" per circuit
 
 | | |
@@ -260,6 +258,35 @@ are caught by a second, rule-based signal: off-hours use above the standby level
 | Set-up | Prophet (trend + daily shape for working and non-working days + weekly + yearly + regressors: holiday, break, August, heating / cooling degrees, sun). Trend chosen on validation from: stiff linear, flexible linear, flat. Compared with B2 and LightGBM forecast / normal (settings of EXP-04). Same refit scheme as EXP-03. |
 | Results | Average MAE (kWh per hour) — validation: LightGBM_forecast 0.135 · B2 0.167 · LightGBM_normal 0.175 · Prophet 0.183. **Test:** 0.182 · 0.208 · 0.220 · **0.259**. **2025:** 0.051 · 0.061 · 0.075 · **0.354**. Prophet is best on no circuit in any period; LightGBM_forecast is best on 6 / 5 / 5 circuits. On 2025 Prophet's linear trend is extended over the 2.5-year gap (bias up to −7,700 % on SW Lighting). Sanity check: LightGBM test MAE identical to EXP-03 on all 9 circuits. |
 | Decision | Keep LightGBM_forecast. Prophet cannot follow the recent level (no memory of recent use), and its trend is a risk after a data gap. SARIMA not tried. Results to be added to the model card (KAN-162). |
+
+---
+
+## EXP-12 · Severity levels: calibrating € and duration thresholds
+
+| | |
+|---|---|
+| Date / who | 15 November 2026 · Amélie Buysse · re-run on 29 November 2026 on the events of EXP-14 |
+| Jira / backlog | KAN-152 (KAN-202 rule, KAN-203 calibration) · backlog F5.2 |
+| Code | `src/anomalies.py` (`severity`, `rank_alerts`), [`src/calibrate_severity.py`](https://github.com/TBDA-Classes/2026G1/blob/main/src/calibrate_severity.py), `tests/test_severity.py` |
+| Results files | `reports/severity_calibration.json`, `reports/severity_calibration.csv` (all 36 candidate threshold pairs), `reports/figures/sev_01_calibration.png` |
+| Question | Which thresholds give the building manager a short list of alerts that covers most of the money at stake? |
+| Data | the 1,131 events of notebook 03 (`reports/anomaly_events.csv`, Jun 2020 – Oct 2025, 148 weeks), valued at the all-in price. First run (15 Nov) on the 1,128 events before EXP-14: same thresholds chosen. |
+| Set-up | Rule: level from € per event (Low / Medium / High), then **one level up for events lasting ≥ 24 h** (backlog F5.2 asks for € *and* duration). Thresholds searched on a grid of round € values (0.10 – 5.00). Selection rule fixed in advance: High ≈ top 20 % of alerts, Low ≈ cheapest 50 %. |
+
+| Rule | High | Medium | Low | High alerts per week | € covered by High |
+|---|---|---|---|---|---|
+| **€ + duration (chosen):** € 0.25 / € 1.00, +1 level from 24 h | 249 (22 %) | 388 (34 %) | 494 (44 %) | **1.7** | **63 %** |
+| kWh (previous): 2 / 10 kWh | 97 (9 %) | 476 (42 %) | 558 (49 %) | 0.7 | 42 % |
+
+**Result:**
+- Handling about one alert in five covers 63 % of the € at stake. All ten most expensive events are High (nine on NW Plugs & Sockets, one SE Plugs event that lasted a week).
+- The duration rule raises 49 events by one level: mostly SE HVAC running all weekend at low power (26), and long NE plug-load events (16).
+- With a flat price, € ranks events in the same order as kWh. So the gain over the previous rule comes from the
+  **operating point** (chosen on a workload target instead of round kWh numbers) and from the **duration rule**, not from the unit.
+  The € unit makes the thresholds readable for the manager and lets them scale when CeDInt's real tariff replaces the Eurostat price.
+- In Aug – Oct 2025, 7 of the 9 High alerts are lighting on August weekdays (6 SE Lighting, 1 SW Lighting): the known change of use and calendar issue (EXP-09, KAN-56), not a severity problem.
+
+**Decision:** use € 0.25 / € 1.00 with the 24 h rule (`params.yaml` → `severity`). Re-calibrate when the detector is retrained, when the calendar is fixed, and when the false-alarm feedback of backlog F4.4 is available (KAN-150).
 
 ---
 
@@ -349,7 +376,7 @@ The alarm thresholds of EXP-06 are measured from each circuit's own typical miss
 | Decision | |
 |---|---|
 | Final model | **One LightGBM model per circuit, all with the same settings** (`reports/final_model_settings.json`: 37 leaves, learning rate 0.0118, 691 trees, min_child_samples 97, subsample 0.68, colsample_bytree 0.83), forecast inputs, 1 day ahead, trained on all history. Simpler than nine sets of settings and just as accurate. |
-| Not yet applied | Notebook 03 and the dashboard export (`dashboard/tools/export_expected.py`) still use the per-circuit settings of EXP-04 (`reports/model_params.json`). Switching changes the test MAE by only 0.001 kWh per hour, but the code and the notebooks should say the same thing. See open experiments. |
+| Applied | Notebook 03 uses these settings since EXP-14, and its export `reports/expected_hourly.parquet` (the dashboard's expected line) comes from the same run, so the alert sizes and the chart agree. The fallback `dashboard/tools/export_expected.py` also reads `reports/final_model_settings.json`. Notebook 02 keeps the per-circuit settings of EXP-04 as the documented step before the search. |
 
 ---
 

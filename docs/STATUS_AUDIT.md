@@ -1,58 +1,64 @@
-# Status audit — Group 1 (2 Nov 2026, updated after modelling)
+# Project status — Group 1 (29 Nov 2026)
 
-Audit of what is really in the repo, compared with the professor's review slide (early November).
+What is really in the repository on `main`, the day before the final presentation (30 Nov) and two weeks before the
+Moodle release (14 Dec). The first version of this audit (2 Nov) compared the repository with the professor's review
+slide; this version replaces it. Item by item against the Product Backlog: [backlog coverage](BACKLOG_COVERAGE.md).
 Scale: 🟢 code/data in the repo · 🟡 partial · 🔴 only described in a report · ⚪ not started.
 
 ## Who did what
 
+From the git history on `main` (authors of the commits). Commits made with "Add files via upload" can contain work of
+several people, so this is a guide, not a full record.
+
 | Who | What (in repo) |
 |---|---|
 | Roberto Moran | raw data `data/raw/*.xlsx` |
-| Massucco | all pipeline code in `src/`: loader, unify, save_parquet, clean (rules R1–R12), check_utc, build_calendar, download_weather, download_price_omie, merge_external, model_test |
-| raffaelesimo | cleaned data files (`data/Storey1_cleaned_data.xlsx`, parquets) |
-| AmelieBuysse1 | backlog, Sprint 2 report, dashboard sketch, Jira link (`docs/reports/`) |
-| Hector D | backlog report (`docs/reports/`) |
-| Viktor Kalinowski | Streamlit skeleton — branch `KAN-118-dashboard-skeleton`, PR #5, **not merged** |
-| Emma Hendriks | repo structure, frozen dataset + manifest, tests, README, this audit; EDA, models, anomalies (notebooks 01–03, `src/data.py`, `features.py`, `models.py`, `anomalies.py`) |
+| Massucco | first pipeline in `src/`: loader, unify, save_parquet, clean (rules R1–R12), check_utc, build_calendar, download_weather, download_price_omie, merge_external, model_test; cleaned zone files |
+| raffaelesimo, gabrielegrazzinii | cleaned data files (`data/Storey1_cleaned_data.xlsx`, zone files, `src/clean_zones.py`, `src/build_zone_files.py`) |
+| Emma Hendriks | repo structure, frozen dataset + manifest, tests, README; EDA, models, anomalies (notebooks 01–03, `src/data.py`, `features.py`, `models.py`, `anomalies.py`, `zones.py`); final model in notebook 03 |
+| Marius Calves | prediction band (notebook `04_prediction_interval`, `src/intervals.py`), Prophet comparison (notebook 05) |
+| linneaalindell, joelbaum123 | model search: seven model types, month-by-month check, final settings (notebook `04_model_search`) |
+| Hector D, Edin Avdic, Inge Haan, Viktor Kalinowski | Streamlit dashboard (`dashboard/`; skeleton in PR #5), presentation storyline and slides |
+| AmelieBuysse1 | backlog, Sprint 2 report, dashboard sketch, Jira link (`docs/reports/`); severity by € and duration with calibration (EXP-12, `src/calibrate_severity.py`, `tests/test_severity.py`), business case, assumptions register, deployment plan, backlog coverage, model card, this status page; external-data builder `src/build_external.py` |
 
 ## Workstreams
 
-| Workstream | Slide said | Now | Evidence | Missing vs G2/G3 |
-|---|---|---|---|---|
-| Planning & backlog | Done | 🟢 | `docs/reports/*.docx`, Sprint 2 report, Jira link | experiment logbook (G3 has one) |
-| Data cleaning | Claimed | 🟡 | `src/clean.py` (12 numbered rules), `data/clean_hourly_*.parquet` | cannot run from raw (input `Storey1_Anomaly_Analysis.xlsx` not in repo); cleaning log / QA report not committed |
-| Timestamps & resampling | Claimed | 🟡 | `src/clean.py` R1/R2, `src/check_utc.py` | minute→hour aggregation code (Regime B) missing |
-| External data | Claimed | 🟢 (CO₂ 🔴) | `src/build_calendar.py`, `src/download_weather.py`, `src/download_price_omie.py`, `src/merge_external.py` + data | CO₂ emission factor; `weather_hourly.parquet` itself not committed (merged copy is) |
-| EDA & profiles | No evidence | 🟢 | `notebooks/01_eda.ipynb` (11 questions → modelling decisions), `reports/figures/eda_*.png` | — |
-| Baselines | Claimed | 🟢 | `src/models.py` B1 last week, B2 4-week median, B3 profile; `tests/test_features.py`; `reports/model_comparison.csv` | — |
-| ML forecasting | In progress | 🟢 | `notebooks/02_models.ipynb`: Ridge + LightGBM per circuit, train/val/test + 2025 out-of-time check, leakage tests | — |
-| Frozen dataset | No evidence | 🟢 | `data/processed/cedint_hourly_v1.parquet` + `MANIFEST.json` (SHA-256), `tests/test_dataset.py` | — |
-| Anomalies & € / CO₂ (our topic) | — | 🟢 | `notebooks/03_anomalies_and_savings.ipynb`, `src/anomalies.py`, `params.yaml`, `reports/anomaly_events.csv`, `savings_summary.csv` | CO₂ factor to confirm |
-| Dashboard | Partial | 🟡 | PR #5, unmerged | connect to `reports/*.csv` |
+| Workstream | Status | Evidence | Still open |
+|---|---|---|---|
+| Planning & backlog | 🟢 | `docs/reports/*.docx`, Jira, [backlog coverage](BACKLOG_COVERAGE.md) | – |
+| Data cleaning | 🟢 | `src/clean_zones.py` (rules R1–R12 + X1, a reason code for every empty cell), `data/zone_*_hourly.*` with a CLEANING_LOG sheet | – |
+| Timestamps & resampling | 🟢 | UTC → Madrid (`src/check_utc.py`), minute → hour for 2025 with a `low_coverage` flag (R11) in `src/clean_zones.py` | UTC to be confirmed by the professor |
+| External data | 🟢 | weather, calendar, OMIE price, hourly grid CO₂ in `data/external/external_hourly.parquet` (`src/build_external.py`) | the ESIOS CO₂ download needs a personal token: the hourly values are committed, the download script is not |
+| Reproducible from raw | 🟢 | `clean_zones.py` → `build_external.py` → `build_zone_files.py` rebuilds the committed zone files (checked 29 Nov); 41 `pytest` checks | – |
+| EDA & profiles | 🟢 | `notebooks/01_eda.ipynb`, `reports/figures/eda_*.png` | – |
+| Baselines and ML forecasting | 🟢 | notebooks 02 and `04_model_search`: baselines, Ridge, seven model types, final LightGBM; 2025 out-of-time check; [model card](MODEL_CARD.md) | hourly accuracy below the ASHRAE target (stated) |
+| Prediction band | 🟢 | notebook `04_prediction_interval`, `src/intervals.py`, `reports/interval_bands.parquet` | alerts still use the residual threshold, not the band |
+| Anomalies, € / CO₂, severity | 🟢 | notebook 03, `src/anomalies.py`, `params.yaml`, `reports/anomaly_events.csv`, `savings_summary.csv`, EXP-12 | – |
+| Business value | 🟢 | [business case](BUSINESS_CASE.md), [assumptions register](ASSUMPTIONS_REGISTER.md), [deployment plan](DEPLOYMENT_PLAN.md) | sponsor decisions (business case §12) |
+| Dashboard | 🟢 | `dashboard/`: 10 pages incl. live demo, alerts with feedback, action planner, user guide | usability test with 3 people outside the team (Q3) |
+| Documentation | 🟢 | MkDocs site (`mkdocs.yml`, Read the Docs), [experiment log](EXPERIMENT_LOG.md) EXP-01 to EXP-14 | – |
 
 ## Cleaning traps — checked
 
 | Trap | Status | Evidence |
 |---|---|---|
-| `Ea`/`Er` cumulative counters with resets | Handled by using `W` instead: in Regime A, median(ΔEa / W) = 1.00, so W = Wh per hour; `Ea` on NE Plugs has 20 negative and 14 huge jumps that are avoided | `src/clean.py` |
-| Sampling frequency change | Partial: Regime B was aggregated to hourly (`raw_readings`, `low_coverage` R11) but the code is not in the repo | `src/clean.py:33-56` |
-| Lum/Hum/Temp/Pres = 0 means missing | Partial: only when all three are 0 together (R9) + temp outside 5–45 °C (R10) | `src/clean.py:130-137` |
-| Duplicates, gaps, DST | Handled: full hourly grid, UTC → Madrid, 0 duplicates (tested) | R1/R2, `tests/test_dataset.py` |
-| COVID lockdown 2020 | Flag exists (`is_covid_lockdown` ≤ 2020-06-21); first model trains on it — fixed in Phase 3 | `src/build_calendar.py:39` |
-| Number of devices changes | Not checked | — |
-| 2.5-year gap (Mar 2023 – Aug 2025) | In the raw files themselves, not a cleaning error | checked on NE xlsx |
+| `Ea`/`Er` cumulative counters with resets | Handled by using `W` instead: in Regime A, median(ΔEa / W) = 1.00, so W = Wh per hour | `src/clean_zones.py`, `src/clean.py` |
+| Sampling frequency change | Handled: 2025 minute readings averaged per hour; hours with fewer than 30 readings flagged (`low_coverage`, R11) | `src/clean_zones.py` |
+| Lum/Hum/Temp/Pres = 0 means missing | Handled when all read 0 together (R9) and for temperatures outside 0–45 °C (R10) | `src/clean_zones.py` |
+| Reversed meter | NW emergency lighting 97.7 % negative: sign flipped (R4, 24,230 values); level drops below 3 W emptied (X1) | CLEANING_LOG sheet of the NW zone file |
+| Duplicates, gaps, DST | Handled: full hourly grid, UTC → Madrid, 0 duplicates (tested) | `tests/test_zones.py`, `tests/test_dataset.py` |
+| COVID lockdown 2020 | Flag `is_covid_lockdown` (≤ 2020-06-21); left out of training | `src/build_zone_files.py`, `src/zones.py` |
+| 2.5-year gap (Mar 2023 – Aug 2025) | In the raw files themselves, not a cleaning error; lags never cross it | `src/features.py`, `tests/test_features.py` |
 
-## Blocking issues for modelling
-None: the frozen dataset is enough to start. Open points for reproducibility are in the list below.
+## Still open
 
-## Ask the group
-- **Massucco** — please push the script that builds the hourly table `00_RAW_DATA` / `data/raw_hourly.parquet` from the raw xlsx (minute→hour for 2025, `Regime`, `raw_readings`), plus `out/cleaning_log.csv` and `data/weather_hourly.parquet`. Without it the pipeline can't be rebuilt from raw.
-- **raffaelesimo** — which of `Storey1_cleaned_data.xlsx`, `data/archive/Storey1_cleaned data (1)` and `KAN-49_attachments.zip` is final? OK to delete the duplicates in `data/archive/`?
-- **Owner of KAN-20** — push the linear regression for NW plugs mentioned in the Sprint 2 report.
-- **Owner of KAN-134** — status of the CO₂ factor (REE). `params.yaml` now uses the CNMC mix (259/273/260 g/kWh for 2021/22/23) as a placeholder: please confirm.
-- **Owner of KAN-56 (calendar)** — the Christmas break (until 6 Jan) and the whole-August closure look wrong: NW Plugs shows normal working days on 2 Jan 2023 and SE Lighting is used on weekdays in August 2025. Please check the real UPM closure dates in `src/build_calendar.py`.
-- **Viktor** — PR #5: please rebase on `emma/structure-and-modelling` once merged (files now live in `src/` and `data/`).
-- **Everyone** — upload with `git` (branch + PR), not "Add files via upload": the web upload flattens folders.
+- **Calendar (KAN-56):** the Christmas break (until 6 Jan) and the whole-August closure look wrong in places (NW Plugs shows a
+  working day on 2 Jan 2023; SE Lighting is used on weekdays in August 2025). Fix the dates in `src/build_zone_files.py` /
+  `src/build_calendar.py`, then re-run notebooks 02–03 and `src/calibrate_severity.py`.
+- **Sponsor decisions:** definition of "closed", tariff and VAT, CO₂ method, NW night lighting (business case §12).
+- **Usability test** with 3 people outside the team (Q3), and page load times (Q4).
+- **Duplicates in `data/archive/`:** the data team to confirm which copy is final, then delete the rest.
+- **Release:** tag the version handed in on Moodle (14 Dec).
 
 ## Ideas taken from other groups (public repos, ideas only, no code copied)
 - Dataset manifest with SHA-256 and versioned file name — G2 (`Storey1_hourly_v1.2_META.json`).
